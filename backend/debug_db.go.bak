@@ -1,0 +1,40 @@
+package main
+
+import (
+	"backend/db"
+	"backend/models"
+	"fmt"
+	"log"
+	"time"
+
+	"github.com/joho/godotenv"
+)
+
+func main() {
+	err := godotenv.Load(".env")
+	if err != nil {
+		log.Println("Warning: Error loading .env file")
+	}
+
+	db.ConnectDatabase()
+
+	var totalCount int64
+	db.DB.Model(&models.Queue{}).Count(&totalCount)
+	fmt.Printf("Total queues in database: %d\n", totalCount)
+
+	now := time.Now()
+	startOfDay := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	fmt.Printf("Current time: %v\n", now)
+	fmt.Printf("Start of day: %v\n", startOfDay)
+
+	var todayCount int64
+	db.DB.Model(&models.Queue{}).Where("created_at >= ?", startOfDay).Count(&todayCount)
+	fmt.Printf("Queues matching today filter (>= %v): %d\n", startOfDay, todayCount)
+
+	var lastFew []models.Queue
+	db.DB.Order("id desc").Limit(5).Find(&lastFew)
+	fmt.Println("\nLast 5 items in database:")
+	for _, q := range lastFew {
+		fmt.Printf("ID: %d, Number: %d, Name: %s, CreatedAt: %v\n", q.ID, q.Number, q.Name, q.CreatedAt)
+	}
+}
